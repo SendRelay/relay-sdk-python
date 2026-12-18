@@ -604,3 +604,140 @@ class FileViewResponse(TypedDict):
 
     downloadUrl: str
     expiresAt: str
+
+
+# ─── Account, wallet and the key ─────────────────────────────────────────────
+
+
+class BrandingDefaults(TypedDict):
+    name: str
+    supportPhone: Optional[str]
+    supportEmail: Optional[str]
+    website: Optional[str]
+
+
+class Branding(TypedDict):
+    """The business profile tracking pages show. Empty fields fall back to ``defaults``."""
+
+    displayName: Optional[str]
+    logoUrl: Optional[str]
+    accentColor: Optional[str]
+    supportPhone: Optional[str]
+    supportEmail: Optional[str]
+    whatsapp: Optional[str]
+    websiteUrl: Optional[str]
+    updatedAt: Optional[str]
+    brandingActive: bool
+    defaults: BrandingDefaults
+
+
+class AccountIndividualVerification(TypedDict):
+    """An individual's steps: ``phone`` is NEEDED, VERIFIED or UNAVAILABLE; ``identity`` is NEEDED,
+    WAITING, REVIEW, PASSED, REJECTED or UNAVAILABLE."""
+
+    phone: Literal["NEEDED", "VERIFIED", "UNAVAILABLE"]
+    identity: Literal["NEEDED", "WAITING", "REVIEW", "PASSED", "REJECTED", "UNAVAILABLE"]
+
+
+class AccountVerification(TypedDict):
+    status: Literal["NOT_VERIFIED", "PENDING", "UPDATE_PENDING", "VERIFIED", "REJECTED"]
+    missing: List[str]
+    rejectionNote: Optional[str]
+    verifyUrl: str
+    individual: NotRequired[AccountIndividualVerification]
+
+
+class AccountLimitsToday(TypedDict):
+    day: str
+    spend: int
+    tasks: int
+
+
+class AccountLimits(TypedDict):
+    """An individual's caps and today's use (Lagos day), in kobo."""
+
+    maxWalletBalance: int
+    dailySpend: int
+    dailyTasks: int
+    today: AccountLimitsToday
+
+
+class Account(TypedDict):
+    """The key's account. ``liveEnabled`` is False until the business (or the individual) is verified.
+    ``kind`` is BUSINESS, or INDIVIDUAL for a person signed up from a first-party app; older servers
+    leave it out (read it as BUSINESS). ``limits`` is None for businesses."""
+
+    id: str
+    name: str
+    mode: Literal["live", "test"]
+    kind: NotRequired[Literal["BUSINESS", "INDIVIDUAL"]]
+    liveEnabled: bool
+    limits: NotRequired[Optional[AccountLimits]]
+    verification: AccountVerification
+    branding: Branding
+
+
+class LogoUpload(TypedDict):
+    """PUT the image to ``uploadUrl`` with ``Content-Type: contentType`` before ``expiresAt``, then
+    pass ``key`` as ``logo`` to ``account.update_branding``."""
+
+    uploadUrl: str
+    key: str
+    contentType: str
+    maxFileSize: int
+    expiresAt: str
+
+
+class Wallet(TypedDict):
+    """``balance`` is in kobo. Live tasks are paid from it; test tasks are free."""
+
+    balance: int
+    currency: Literal["NGN"]
+    lowBalanceAlert: Dict[str, Any]
+    fundingAccount: Optional[Dict[str, str]]
+
+
+class WalletTopup(TypedDict):
+    """A wallet top-up through SendRelay's hosted checkout. Amounts in kobo."""
+
+    id: str
+    status: Literal["PENDING", "COMPLETED", "FAILED"]
+    amount: int
+    currency: Literal["NGN"]
+    method: Optional[str]
+    checkoutUrl: Optional[str]
+    expiresAt: Optional[str]
+    createdAt: str
+    balance: int
+
+
+class WalletTransaction(TypedDict):
+    id: str
+    userId: str
+    userType: str
+    reference: str
+    method: str
+    type: str
+    status: str
+    amount: int
+    description: str
+    balanceAfter: Optional[int]
+    taskId: Optional[str]
+    receiptUrl: Optional[str]
+    releaseAt: Optional[str]
+    releasedAt: Optional[str]
+    disputedAt: Optional[str]
+    disputeId: Optional[str]
+    createdAt: str
+    updatedAt: str
+
+
+class ListWalletTransactionsResponse(TypedDict):
+    data: List[WalletTransaction]
+    hasMore: bool
+    cursor: Optional[str]
+
+
+class ApiKeyRevoked(TypedDict):
+    id: str
+    revoked: bool

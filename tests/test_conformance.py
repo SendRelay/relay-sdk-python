@@ -63,6 +63,17 @@ SYNC: Dict[str, Callable[[Relay, Dict[str, Any]], Any]] = {
     "claims.respond": lambda r, i: r.claims.respond(i["taskId"], i["body"]),
     "claims.withdraw": lambda r, i: r.claims.withdraw(i["taskId"]),
     "errands.options": lambda r, i: r.errands.options(),
+    "account.get": lambda r, i: r.account.get(),
+    "account.updateBranding": lambda r, i: r.account.update_branding(i["body"]),
+    "account.createLogoUpload": lambda r, i: r.account.create_logo_upload(i["body"]),
+    "wallet.get": lambda r, i: r.wallet.get(),
+    "wallet.listTransactions": lambda r, i: r.wallet.list_transactions(**(i.get("query") or {})),
+    "wallet.createTopup": lambda r, i: r.wallet.create_topup(i["body"], idempotency_key=i.get("idempotencyKey")),
+    "wallet.getTopup": lambda r, i: r.wallet.get_topup(i["topupId"]),
+    "wallet.listAllTransactions": lambda r, i: [
+        t["id"] for t in r.wallet.list_all_transactions(**(i.get("query") or {}))
+    ],
+    "apiKey.revoke": lambda r, i: r.api_key.revoke(),
     "tasks.approvals": lambda r, i: r.tasks.approvals(i["taskId"]),
     "tasks.decideApproval": lambda r, i: r.tasks.decide_approval(i["taskId"], i["approvalId"], i["body"]),
     "tasks.skipStage": lambda r, i: r.tasks.skip_stage(i["taskId"], i["stageIndex"]),
@@ -134,6 +145,24 @@ async def run_async(relay: AsyncRelay, op: str, i: Dict[str, Any]) -> Any:
         return await relay.claims.withdraw(i["taskId"])
     if op == "errands.options":
         return await relay.errands.options()
+    if op == "account.get":
+        return await relay.account.get()
+    if op == "account.updateBranding":
+        return await relay.account.update_branding(i["body"])
+    if op == "account.createLogoUpload":
+        return await relay.account.create_logo_upload(i["body"])
+    if op == "wallet.get":
+        return await relay.wallet.get()
+    if op == "wallet.listTransactions":
+        return await relay.wallet.list_transactions(**q)
+    if op == "wallet.createTopup":
+        return await relay.wallet.create_topup(i["body"], idempotency_key=i.get("idempotencyKey"))
+    if op == "wallet.getTopup":
+        return await relay.wallet.get_topup(i["topupId"])
+    if op == "wallet.listAllTransactions":
+        return [t["id"] async for t in relay.wallet.list_all_transactions(**q)]
+    if op == "apiKey.revoke":
+        return await relay.api_key.revoke()
     if op == "tasks.approvals":
         return await relay.tasks.approvals(i["taskId"])
     if op == "tasks.decideApproval":

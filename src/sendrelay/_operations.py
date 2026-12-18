@@ -193,3 +193,39 @@ def tasks_view_file(task_id: str, file_url: str) -> Request:
     if not file_url:
         raise ValidationError("file_url is required", "file_url")
     return Request("POST", f"/sdk/tasks/{_id(task_id, 'task_id')}/files/view", body={"fileUrl": file_url})
+
+
+# ─── Account, wallet and the key ─────────────────────────────────────────────
+
+
+def account_get() -> Request:
+    return Request("GET", "/sdk/account")
+
+
+def account_update_branding(body: Mapping[str, Any]) -> Request:
+    return Request("PATCH", "/sdk/account/branding", body=dict(body))
+
+
+def account_create_logo_upload(body: Mapping[str, Any]) -> Request:
+    return Request("POST", "/sdk/account/branding/logo-upload", body=dict(body))
+
+
+def wallet_get() -> Request:
+    return Request("GET", "/sdk/wallet")
+
+
+def wallet_list_transactions(query: Optional[Mapping[str, Any]]) -> Request:
+    return Request("GET", "/sdk/wallet/transactions", query=query)
+
+
+def wallet_create_topup(body: Mapping[str, Any], idempotency_key: Optional[str]) -> Request:
+    headers = {"Idempotency-Key": idempotency_key} if idempotency_key else {}
+    return Request("POST", "/sdk/wallet/topups", body=dict(body), headers=headers)
+
+
+def wallet_get_topup(topup_id: str) -> Request:
+    return Request("GET", f"/sdk/wallet/topups/{_id(topup_id, 'topup_id')}")
+
+
+def api_key_revoke() -> Request:
+    return Request("DELETE", "/sdk/api-key")

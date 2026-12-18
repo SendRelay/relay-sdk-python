@@ -9,7 +9,10 @@ from ._errors import ApiError, ValidationError
 from ._http import DEFAULT_API_VERSION, DEFAULT_BASE_URL, Config, Request, RetryConfig, send, send_async
 from ._webhooks import WebhookSignatureVerification, verify_webhook_signature
 from .types import (
+    Account,
+    ApiKeyRevoked,
     Approval,
+    Branding,
     CancelTaskResponse,
     Claim,
     ClaimState,
@@ -22,7 +25,9 @@ from .types import (
     ListApprovalsResponse,
     ListEventsResponse,
     ListTasksResponse,
+    ListWalletTransactionsResponse,
     ListWebhooksResponse,
+    LogoUpload,
     PresenceResponse,
     RedeliverWebhookResponse,
     RelayEvent,
@@ -32,6 +37,9 @@ from .types import (
     TaskListItem,
     TaskQuoteResponse,
     TrackingLinkResponse,
+    Wallet,
+    WalletTopup,
+    WalletTransaction,
     Webhook,
     WebSocketToken,
 )
@@ -288,6 +296,71 @@ class Claims:
         return cast(Claim, self._run(ops.claims_withdraw(task_id)))
 
 
+class AccountResource:
+    """The key's business account: verification, and the profile its tracking pages show."""
+
+    def __init__(self, run: Any) -> None:
+        self._run = run
+
+    def get(self) -> Account:
+        """Whether live keys work, what's missing for verification and where to fix it, and the
+        tracking page profile. Works for a live key before the business is verified."""
+        return cast(Account, self._run(ops.account_get()))
+
+    def update_branding(self, body: Body) -> Branding:
+        """Change the tracking page profile: only the fields sent change, ``None`` clears one.
+        Needs a key with ``branding:write``."""
+        return cast(Branding, self._run(ops.account_update_branding(body)))
+
+    def create_logo_upload(self, body: Body) -> LogoUpload:
+        """Somewhere to upload a logo: ``{"contentType": "image/png"}``. PUT it to ``uploadUrl``, then
+        ``update_branding({"logo": key})``. Needs ``branding:write``."""
+        return cast(LogoUpload, self._run(ops.account_create_logo_upload(body)))
+
+
+class WalletResource:
+    """The balance live tasks are paid from, and its history."""
+
+    def __init__(self, run: Any) -> None:
+        self._run = run
+
+    def get(self) -> Wallet:
+        return cast(Wallet, self._run(ops.wallet_get()))
+
+    def list_transactions(self, **query: Any) -> ListWalletTransactionsResponse:
+        """One page, newest first by default. Filters: ``limit``, ``order``, ``cursor``, ``type``, ``taskId``."""
+        return cast(ListWalletTransactionsResponse, self._run(ops.wallet_list_transactions(query)))
+
+    def list_all_transactions(self, **query: Any) -> Iterator[WalletTransaction]:
+        """Every matching transaction, following the cursor page by page."""
+        cursor: Optional[str] = None
+        while True:
+            page = self.list_transactions(**{**query, **({"cursor": cursor} if cursor else {})})
+            yield from page["data"]
+            cursor = page.get("cursor") if page.get("hasMore") else None
+            if not cursor:
+                return
+
+    def create_topup(self, body: Body, *, idempotency_key: Optional[str] = None) -> WalletTopup:
+        """Open a SendRelay checkout to top the wallet up by card, bank transfer or USSD:
+        ``{"amount": 1000000, "returnUrl": "https://..."}``. Send the person to ``checkoutUrl``.
+        For a connected app's key with ``wallet:topup``, made by the owner or an admin."""
+        return cast(WalletTopup, self._run(ops.wallet_create_topup(body, idempotency_key)))
+
+    def get_topup(self, topup_id: str) -> WalletTopup:
+        """A top-up, checked with the payment provider first while it's unsettled."""
+        return cast(WalletTopup, self._run(ops.wallet_get_topup(topup_id)))
+
+
+class ApiKeyResource:
+    def __init__(self, run: Any) -> None:
+        self._run = run
+
+    def revoke(self) -> ApiKeyRevoked:
+        """Revoke the key this client uses. It stops working at once."""
+        return cast(ApiKeyRevoked, self._run(ops.api_key_revoke()))
+
+
 class Relay(_Base):
     """The SendRelay server SDK. Keep your API key on your server.
 
@@ -322,6 +395,9 @@ class Relay(_Base):
         self.events = Events(self._request)
         self.claims = Claims(self._request)
         self.errands = Errands(self._request)
+        self.account = AccountResource(self._request)
+        self.wallet = WalletResource(self._request)
+        self.api_key = ApiKeyResource(self._request)
 
     def _request(self, request: Request) -> Any:
         return send(self._config, self._http, request)
@@ -502,6 +578,55 @@ class AsyncClaims:
         return cast(Claim, await self._run(ops.claims_withdraw(task_id)))
 
 
+class AsyncAccountResource:
+    def __init__(self, run: Any) -> None:
+        self._run = run
+
+    async def get(self) -> Account:
+        return cast(Account, await self._run(ops.account_get()))
+
+    async def update_branding(self, body: Body) -> Branding:
+        return cast(Branding, await self._run(ops.account_update_branding(body)))
+
+    async def create_logo_upload(self, body: Body) -> LogoUpload:
+        return cast(LogoUpload, await self._run(ops.account_create_logo_upload(body)))
+
+
+class AsyncWalletResource:
+    def __init__(self, run: Any) -> None:
+        self._run = run
+
+    async def get(self) -> Wallet:
+        return cast(Wallet, await self._run(ops.wallet_get()))
+
+    async def list_transactions(self, **query: Any) -> ListWalletTransactionsResponse:
+        return cast(ListWalletTransactionsResponse, await self._run(ops.wallet_list_transactions(query)))
+
+    async def list_all_transactions(self, **query: Any) -> AsyncIterator[WalletTransaction]:
+        cursor: Optional[str] = None
+        while True:
+            page = await self.list_transactions(**{**query, **({"cursor": cursor} if cursor else {})})
+            for item in page["data"]:
+                yield item
+            cursor = page.get("cursor") if page.get("hasMore") else None
+            if not cursor:
+                return
+
+    async def create_topup(self, body: Body, *, idempotency_key: Optional[str] = None) -> WalletTopup:
+        return cast(WalletTopup, await self._run(ops.wallet_create_topup(body, idempotency_key)))
+
+    async def get_topup(self, topup_id: str) -> WalletTopup:
+        return cast(WalletTopup, await self._run(ops.wallet_get_topup(topup_id)))
+
+
+class AsyncApiKeyResource:
+    def __init__(self, run: Any) -> None:
+        self._run = run
+
+    async def revoke(self) -> ApiKeyRevoked:
+        return cast(ApiKeyRevoked, await self._run(ops.api_key_revoke()))
+
+
 class AsyncRelay(_Base):
     """The SendRelay server SDK for asyncio. Same methods as ``Relay``, awaited.
 
@@ -534,6 +659,9 @@ class AsyncRelay(_Base):
         self.events = AsyncEvents(self._request)
         self.claims = AsyncClaims(self._request)
         self.errands = AsyncErrands(self._request)
+        self.account = AsyncAccountResource(self._request)
+        self.wallet = AsyncWalletResource(self._request)
+        self.api_key = AsyncApiKeyResource(self._request)
 
     async def _request(self, request: Request) -> Any:
         return await send_async(self._config, self._http, request)

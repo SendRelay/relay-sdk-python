@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.17.0 — 2026-12-17
+
+- Individual accounts: people who signed up as "Just me" from a first-party app such as SendGo. `relay.account.get()` returns `kind` (`BUSINESS` or `INDIVIDUAL`; missing from older servers, read it as `BUSINESS`), `limits` (an individual's wallet cap, daily spend and daily deliveries, with today's use, in kobo; null for businesses) and `verification.individual` (where their `phone` and `identity` steps stand). `AccountLimits` and `AccountIndividualVerification` are in `sendrelay.types`.
+- `account.verification.updated` webhook event: an account's verification changed (`developerId`, `kind`, `liveEnabled`, `verification`).
+- New error codes, raised as `ApiError` like the rest: `INDIVIDUAL_ACCOUNT`, `INDIVIDUAL_TASK_TYPE_NOT_ALLOWED`, `INDIVIDUAL_WALLET_ONLY`, `DAILY_LIMIT_REACHED` and `WALLET_LIMIT_REACHED`. Business accounts never get them.
+
+## 1.16.0 — 2026-11-23
+
+- `account.get()`: the key's account: whether live keys work (`liveEnabled`), its `verification` (`status`, the profile fields still `missing`, `verifyUrl`) and its tracking page `branding`. Works for a live key before the business is verified, as do the wallet methods.
+- `account.update_branding(body)` and `account.create_logo_upload(body)`: edit the tracking page's name, logo, colour, contacts and store link, the same settings as the dashboard's **Tracking page**. `None` empties a field. Needs a key with `branding:write`.
+- `wallet.get()`, `wallet.list_transactions(**query)` and `wallet.list_all_transactions(**query)`: the balance live tasks are paid from, and its history, filterable by `type` and `taskId`.
+- `wallet.create_topup(body, idempotency_key=...)` and `wallet.get_topup(topup_id)`: top the wallet up through SendRelay's hosted checkout (card, bank transfer or USSD), for a connected app's key with `wallet:topup`. `get_topup` checks with the payment provider first, so it settles a paid top-up without waiting for the webhook.
+- `api_key.revoke()`: revoke the key making the call, for an app someone disconnects.
+- All of these on `AsyncRelay` too.
+
 ## 1.15.0 — 2026-11-16
 
 - Errands with work stages: `taskType: "ERRAND"` takes the stage types `PURCHASE`, `PAYMENT`, `QUEUE`, `INSPECTION` and `CUSTOM` beside `PICKUP` and `DROPOFF`, with their fields on `Stage` (`PurchaseItem`, `ErrandQuestion`, `OpeningHours`). `Errand.queue`, `Errand.purchase`, `Errand.payment`, `Errand.inspection`, `Errand.custom`, `Errand.pickup` and `Errand.dropoff` build the same dicts. See [errands](https://docs.sendrelay.com.ng/errands).
