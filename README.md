@@ -2,6 +2,8 @@
 
 The official server SDK for [SendRelay](https://sendrelay.com.ng), the delivery API. Quote and create deliveries, read them back with the rider's live ETA, manage webhooks, and mint tracking tokens for your apps.
 
+Using a coding agent? Point it at the [integration guide](https://docs.sendrelay.com.ng/agents/integrate.md).
+
 ```bash
 pip install sendrelay
 ```
