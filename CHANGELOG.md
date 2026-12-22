@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.18.0 — 2026-12-22
+
+- **Security:** `verify_webhook_signature` (and `webhooks.verify_signature`) now refuses a missing, empty, blank or `whsec_`-only secret with `Missing webhook secret`. Before, an unset `RELAY_WEBHOOK_SECRET` passed as an empty string gave an empty key, so anyone could forge a valid signature. Check that your secret is set wherever your webhook handler runs.
+- `TrackingLinkRequest` in `sendrelay.types` describes what `tasks.tracking_link` takes, including `orderReference`, `recipientName` and `displayName`, which personalise the page. `TrackingLinkResponse` has them too.
+
 ## 1.17.0 — 2026-12-17
 
 - Individual accounts: people who signed up as "Just me" from a first-party app such as SendGo. `relay.account.get()` returns `kind` (`BUSINESS` or `INDIVIDUAL`; missing from older servers, read it as `BUSINESS`), `limits` (an individual's wallet cap, daily spend and daily deliveries, with today's use, in kobo; null for businesses) and `verification.individual` (where their `phone` and `identity` steps stand). `AccountLimits` and `AccountIndividualVerification` are in `sendrelay.types`.

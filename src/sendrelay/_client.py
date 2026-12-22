@@ -136,7 +136,8 @@ class Tasks:
         return cast(Dict[str, Any], self._run(ops.tasks_update(task_id, body)))
 
     def tracking_link(self, task_id: str, body: Optional[Body] = None) -> TrackingLinkResponse:
-        """A hosted tracking page to send your customer. ``{"stageIndex": n}`` limits it to one drop-off."""
+        """A hosted tracking page to send your customer. ``{"stageIndex": n}`` limits it to one drop-off;
+        ``orderReference``, ``recipientName`` and ``displayName`` personalise it (``TrackingLinkRequest``)."""
         return cast(TrackingLinkResponse, self._run(ops.tasks_tracking_link(task_id, body)))
 
     def events(self, task_id: str) -> TaskEventsResponse:

@@ -457,12 +457,26 @@ class RedeliverWebhookResponse(TypedDict):
     queued: Literal[True]
 
 
+class TrackingLinkRequest(TypedDict):
+    """What ``tasks.tracking_link`` takes. The text fields are plain text, up to 40 characters."""
+
+    stageIndex: NotRequired[int]  # limit the link to one DROPOFF
+    orderReference: NotRequired[str]  # shown as "Order <reference>", e.g. "#1042"
+    recipientName: NotRequired[str]  # the customer's first name, for "Hi Chioma"; deleted when the link expires
+    displayName: NotRequired[str]  # the brand this order was sold under, when it isn't your tracking page name
+    canAnswer: NotRequired[bool]  # errands: the page may answer questions that fit inside the held maximum
+
+
 class TrackingLinkResponse(TypedDict):
     """A hosted tracking page to send your customer; SendRelay never contacts them itself."""
 
     url: str
     expiresAt: str
     stageIndex: Optional[int]
+    # As sent, or None.
+    orderReference: NotRequired[Optional[str]]
+    recipientName: NotRequired[Optional[str]]
+    displayName: NotRequired[Optional[str]]
 
 
 # Insurance claims, for insured goods lost, stolen or damaged after collection. Amounts in kobo.

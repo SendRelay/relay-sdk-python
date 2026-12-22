@@ -28,9 +28,16 @@ def verify_webhook_signature(
 
     Pass the raw request body (exactly as received), the ``X-Relay-Signature`` header and the
     ``whsec_...`` secret you got when you created the webhook. ``tolerance`` is how old, in seconds,
-    a delivery may be.
+    a delivery may be. A missing, blank or ``whsec_``-only secret is never valid.
     """
     try:
+        # The key is everything after `whsec_` (mode prefix included), base64url-decoded. Anyone can
+        # sign with an empty key, so a secret without one must never verify anything.
+        key_text = (secret or "").replace("whsec_", "", 1).strip()
+        key = base64.urlsafe_b64decode(key_text + "=" * (-len(key_text) % 4))
+        if not key:
+            return WebhookSignatureVerification(False, "Missing webhook secret")
+
         parts = signature_header.split(",")
         timestamp_part = next((p for p in parts if p.startswith("t=")), None)
         signature_part = next((p for p in parts if p.startswith("v1=")), None)
@@ -42,9 +49,6 @@ def verify_webhook_signature(
         if abs(int(time.time()) - timestamp) > tolerance:
             return WebhookSignatureVerification(False, "Timestamp outside tolerance window")
 
-        # The key is everything after `whsec_` (mode prefix included), base64url-decoded.
-        key_text = secret.replace("whsec_", "", 1)
-        key = base64.urlsafe_b64decode(key_text + "=" * (-len(key_text) % 4))
         body = payload if isinstance(payload, str) else payload.decode("utf-8")
         expected = hmac.new(key, f"{timestamp}.{body}".encode(), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(signature.encode(), expected.encode()):
